@@ -1,0 +1,156 @@
+-- BoT GUI - banORterminate Edition (White Border + Welcome Intro)
+local player = game.Players.LocalPlayer
+local mouse = player:GetMouse()
+local camera = workspace.CurrentCamera
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+-- ### WELCOME INTRO FUNCTION ###
+local function showWelcome()
+    local welcomeGui = Instance.new("ScreenGui")
+    welcomeGui.Name = "WelcomeIntro"
+    welcomeGui.Parent = player:WaitForChild("PlayerGui")
+    
+    local text = Instance.new("TextLabel")
+    text.Size = UDim2.new(1, 0, 0.2, 0)
+    text.Position = UDim2.new(0, 0, 0.4, 0)
+    text.BackgroundTransparency = 1
+    text.Text = "WELCOME"
+    text.TextColor3 = Color3.fromRGB(255, 255, 255)
+    text.TextStrokeTransparency = 0.5
+    text.TextScaled = true
+    text.Font = Enum.Font.GothamBold
+    text.TextTransparency = 1 -- Začíná neviditelný
+    text.Parent = welcomeGui
+    
+    -- Efekt objevení (Fade In)
+    TweenService:Create(text, TweenInfo.new(1), {TextTransparency = 0}):Play()
+    task.wait(2)
+    -- Efekt zmizení (Fade Out)
+    TweenService:Create(text, TweenInfo.new(1.5), {TextTransparency = 1}):Play()
+    
+    -- Úklid
+    task.spawn(function()
+        task.wait(2)
+        welcomeGui:Destroy()
+    end)
+end
+
+-- Spustit uvítání hned na začátku
+showWelcome()
+
+-- ### INSTANCES ###
+local MainGui = Instance.new("ScreenGui")
+local MainFrame = Instance.new("Frame")
+local Title = Instance.new("TextLabel") 
+local Credit = Instance.new("TextLabel")
+local Container = Instance.new("ScrollingFrame")
+local UIGridLayout = Instance.new("UIGridLayout")
+
+local flyControls = Instance.new("Frame")
+flyControls.Name = "FlyControls"
+flyControls.Size = UDim2.new(1, 0, 1, 0)
+flyControls.BackgroundTransparency = 1
+flyControls.Visible = false
+flyControls.Parent = MainGui
+
+-- ### GUI PROPERTIES ###
+MainGui.Name = "BoT_Gui_Fixed"
+MainGui.Parent = player:WaitForChild("PlayerGui")
+MainGui.ResetOnSpawn = false
+
+MainFrame.Name = "MainFrame"
+MainFrame.Parent = MainGui
+MainFrame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+MainFrame.BorderSizePixel = 2
+MainFrame.BorderColor3 = Color3.fromRGB(255, 255, 255)
+MainFrame.Position = UDim2.new(0.3, 0, 0.2, 0)
+MainFrame.Size = UDim2.new(0.4, 0, 0.5, 0)
+MainFrame.Active = true
+
+Title.Parent = MainFrame
+Title.Size = UDim2.new(1, 0, 0.15, 0)
+Title.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+Title.BorderSizePixel = 0
+Title.Text = "BoT GUI"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.TextScaled = true
+Title.Font = Enum.Font.SourceSansBold
+
+local Line = Instance.new("Frame", MainFrame)
+Line.Size = UDim2.new(1, 0, 0, 2)
+Line.Position = UDim2.new(0, 0, 0.15, 0)
+Line.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+Line.BorderSizePixel = 0
+
+Credit.Parent = MainFrame
+Credit.Position = UDim2.new(0, 0, 0.9, 0)
+Credit.Size = UDim2.new(1, 0, 0.1, 0)
+Credit.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+Credit.Text = "Made by banORterminate"
+Credit.TextColor3 = Color3.fromRGB(255, 255, 255)
+Credit.TextScaled = true
+
+Container.Parent = MainFrame
+Container.Position = UDim2.new(0.05, 0, 0.2, 0)
+Container.Size = UDim2.new(0.9, 0, 0.65, 0)
+Container.BackgroundTransparency = 1
+Container.CanvasSize = UDim2.new(0, 0, 1.8, 0)
+Container.ScrollBarThickness = 4
+
+UIGridLayout.Parent = Container
+UIGridLayout.CellSize = UDim2.new(0.45, 0, 0.18, 0)
+UIGridLayout.CellPadding = UDim2.new(0.05, 0, 0.05, 0)
+
+-- Variables
+local flying = false
+local speedActive = false
+local jumpActive = false
+local tpConn = nil
+local noclipConn = nil
+local esps = {}
+local inputFlags = { forward = false, back = false, left = false, right = false, up = false, down = false }
+
+local bv = Instance.new("BodyVelocity")
+bv.MaxForce = Vector3.new(1e6, 1e6, 1e6)
+local bg = Instance.new("BodyGyro")
+bg.MaxTorque = Vector3.new(1e6, 1e6, 1e6)
+
+-- ### HELPER FUNCTION (FIXED LOGIC) ###
+local function CreateButton(name, callback)
+    local btn = Instance.new("TextButton")
+    btn.Parent = Container
+    btn.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+    btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.BorderSizePixel = 1
+    btn.BorderColor3 = Color3.fromRGB(255, 255, 255)
+    btn.Text = name .. ": OFF"
+    btn.Font = Enum.Font.GothamBold
+    btn.TextScaled = true
+    
+    local enabled = false
+    btn.MouseButton1Click:Connect(function()
+        enabled = not enabled
+        if enabled then
+            btn.Text = name .. ": ON"
+            btn.TextColor3 = Color3.fromRGB(0, 255, 0)
+            btn.BorderColor3 = Color3.fromRGB(0, 255, 0)
+        else
+            btn.Text = name .. ": OFF"
+            btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+            btn.BorderColor3 = Color3.fromRGB(255, 255, 255)
+        end
+        callback(enabled)
+    end)
+end
+
+local function createFlyBtn(name, text, pos, flag)
+    local btn = Instance.new("TextButton")
+    btn.Name = name; btn.Text = text; btn.Size = UDim2.new(0, 60, 0, 60); btn.Position = pos
+    btn.BackgroundColor3 = Color3.fromRGB(0, 0, 0); btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    btn.BorderSizePixel = 2; btn.BorderColor3 = Color3.fromRGB(255, 255, 255)
+    btn.BackgroundTransparency = 0.3; btn.Parent = flyControls
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 12)
+    
+    btn.
